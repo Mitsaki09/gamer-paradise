@@ -468,7 +468,7 @@ function newGame() {
   const monkeyX = clamp(W * .46, 400, 640);
   const vityaBase = 105;
   return {
-    t: 0, dist: 0, speed: 430, score: 0, lives: 3, inv: 0, shake: 0,
+    t: 0, dist: 0, speed: 520, score: 0, lives: 3, inv: 0, shake: 0,
     mode: 'ready',                       // ready | run | caught | over
     monkey: { x: monkeyX, y: GROUND, vy: 0, onGround: true, holdT: 0, phase: 0, flash: 0 },
     vitya: { x: vityaBase, base: vityaBase, phase: 0, smashT: 1, target: vityaBase },
@@ -560,7 +560,7 @@ function update(dt) {
   if (g.mode === 'ready') { v.phase += dt * 2; return; }
 
   if (g.mode === 'run') {
-    g.speed = Math.min(1150, 430 + g.t * 7.5);
+    g.speed = Math.min(1500, 520 + g.t * 18);
     const dx = g.speed * dt;
     g.dist += dx;
     g.score += dx / 40;
@@ -604,8 +604,8 @@ function spawnObstacle() {
   const sizes = Theme.gifts;
   const roll = Math.random();
   let pieces;
-  if (t > 25 && roll < .22) pieces = [{ g: pick(sizes.filter(s => s.w <= 66)), dy: 0 }, { g: pick(sizes.filter(s => s.w <= 52)), dy: 1 }];   // стопка
-  else if (t > 12 && roll < .45) pieces = [{ g: pick(sizes.filter(s => s.w <= 66)), dx: 0 }, { g: pick(sizes.filter(s => s.w <= 66)), dx: 1 }];  // два рядом
+  if (t > 14 && roll < .28) pieces = [{ g: pick(sizes.filter(s => s.w <= 66)), dy: 0 }, { g: pick(sizes.filter(s => s.w <= 52)), dy: 1 }];   // стопка
+  else if (t > 6 && roll < .58) pieces = [{ g: pick(sizes.filter(s => s.w <= 66)), dx: 0 }, { g: pick(sizes.filter(s => s.w <= 66)), dx: 1 }];  // два рядом
   else pieces = [{ g: pick(sizes) }];
   let w = 0, h = 0;
   const parts = [];
@@ -620,7 +620,9 @@ function spawnObstacle() {
   } else { parts.push({ g: pieces[0].g, ox: 0, oy: 0 }); w = pieces[0].g.w; h = pieces[0].g.h; }
   g.obs.push({ x: W + 40, w, h, parts, hit: false, broken: false });
   const s = g.speed;
-  g.nextGap = rnd(s * .85, s * 1.55) + 260 + w;
+  // иногда два препятствия подряд с коротким разрывом — нужно прыгать дважды
+  if (t > 20 && Math.random() < .25) g.nextGap = s * .55 + 170 + w;
+  else g.nextGap = rnd(s * .6, s * 1.15) + 200 + w;
 }
 function hitPlayer() {
   const g = G;
