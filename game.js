@@ -533,7 +533,7 @@ function pressJump() {
   if (!G || G.mode !== 'run' || G.paused) return;
   G.holding = true;
   const m = G.monkey;
-  if (m.onGround) { m.vy = -930; m.onGround = false; m.holdT = 0; }
+  if (m.onGround) { m.k = jumpK(G.speed); m.vy = -930 * Math.pow(m.k, .3); m.onGround = false; m.holdT = 0; }
 }
 function releaseJump() { if (G) G.holding = false; }
 window.addEventListener('keydown', e => {
@@ -566,8 +566,9 @@ function update(dt) {
     g.score += dx / 40;
     // прыжок
     if (!m.onGround) {
-      let grav = 2500;
-      if (g.holding && m.vy < 0 && m.holdT < .22) { grav = 1000; m.holdT += dt; }
+      const gk = Math.pow(m.k || 1, .6);   // на большой скорости прыжок той же высоты, но короче по времени
+      let grav = 2500 * gk;
+      if (g.holding && m.vy < 0 && m.holdT < .22 / Math.pow(m.k || 1, .3)) { grav = 1000 * gk; m.holdT += dt; }
       m.vy += grav * dt; m.y += m.vy * dt;
       if (m.y >= GROUND) { m.y = GROUND; m.vy = 0; m.onGround = true; }
     }
@@ -599,6 +600,11 @@ function update(dt) {
     g.obs = g.obs.filter(o => !o.broken);
   } else if (g.mode === 'caught') updateCaught(dt);
 }
+function jumpK(speed) { return clamp(speed / 520, 1, 3); }
+function airDistance(speed) {
+  const k = jumpK(speed), v0 = 930 * Math.pow(k, .3), gr = 2500 * Math.pow(k, .6);
+  return speed * 2 * v0 / gr;
+}
 function spawnObstacle() {
   const g = G, t = g.t;
   const sizes = Theme.gifts;
@@ -621,8 +627,9 @@ function spawnObstacle() {
   g.obs.push({ x: W + 40, w, h, parts, hit: false, broken: false });
   const s = g.speed;
   // иногда два препятствия подряд с коротким разрывом — нужно прыгать дважды
-  if (t > 20 && Math.random() < .25) g.nextGap = s * .55 + 170 + w;
-  else g.nextGap = rnd(s * .6, s * 1.15) + 200 + w;
+  const air = airDistance(s);   // сколько пролетает обезьянка за обычный прыжок
+  if (t > 20 && Math.random() < .25) g.nextGap = air + s * .22 + 110 + w;      // два препятствия подряд: быстро прыгать дважды
+  else g.nextGap = air + rnd(s * .3, s * .8) + 140 + w;
 }
 function hitPlayer() {
   const g = G;
