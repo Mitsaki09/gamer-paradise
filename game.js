@@ -316,46 +316,52 @@ function drawMonkey(x, px, py, o) {
 let vityaHead = null;
 loadAvatar(CFG.chaser.head).then(i => { vityaHead = i; });
 function drawVitya(x, px, py, o) {
-  // Высота ~255. Голова большая (с фото), тело мультяшное.
+  // Высота ~255. Голова большая (с фото), тело мультяшное, повернуто вправо (в сторону обезьянки).
   const ph = o.phase || 0, walk = o.walk !== false;
   const sw = walk ? Math.sin(ph) : 0;
   x.save(); x.translate(px, py);
   x.lineCap = 'round'; x.lineJoin = 'round';
   const red = '#c4202b', redD = '#931620', white = '#f7f3ea';
   const bob = walk ? Math.abs(Math.cos(ph)) * 3 : 0;
-  // ноги-сапоги
+  // ноги-сапоги, носки вправо
   const leg = (a, col) => {
-    const s = a * sw;
-    x.strokeStyle = col; x.lineWidth = 22; x.beginPath(); x.moveTo(a * 18, -62); x.lineTo(a * 18 + s * 16, -18); x.stroke();
-    x.fillStyle = '#1b1414'; x.beginPath(); x.roundRect(a * 18 + s * 16 - 14, -24, 34, 24, [9, 12, 4, 4]); x.fill();
+    const s = a * sw, hx = a * 10, fx = hx + s * 20;
+    x.strokeStyle = col; x.lineWidth = 22; x.beginPath(); x.moveTo(hx, -62); x.lineTo(fx, -18); x.stroke();
+    x.fillStyle = '#1b1414'; x.beginPath(); x.roundRect(fx - 13, -24, 38, 24, [8, 14, 4, 4]); x.fill();
+    x.fillStyle = white; x.beginPath(); x.roundRect(fx - 14, -30, 30, 9, 4); x.fill();
   };
   leg(-1, redD);
   x.translate(0, -bob);
-  // рука сзади
-  const armBack = o.armBack ?? (walk ? -sw * .5 : 0);
-  drawArm(x, -30, -120, armBack, redD, white);
-  // туловище-шуба
+  x.save(); x.rotate(.07);   // лёгкий наклон вперёд, в сторону погони
+  // рука сзади (видна частично)
+  const armBack = o.armBack ?? (walk ? sw * .45 - .15 : 0);
+  drawArm(x, -14, -122, armBack, redD, white);
+  // шуба: спина ровнее, живот выпирает вправо
   x.fillStyle = red;
-  x.beginPath(); x.moveTo(-40, -130); x.quadraticCurveTo(-58, -84, -50, -50); x.lineTo(50, -50);
-  x.quadraticCurveTo(58, -84, 40, -130); x.quadraticCurveTo(0, -142, -40, -130); x.fill();
-  x.fillStyle = white; x.beginPath(); x.roundRect(-53, -62, 106, 14, 7); x.fill();
-  x.beginPath(); x.roundRect(-8, -132, 16, 74, 6); x.fill();
-  x.fillStyle = '#1b1414'; x.fillRect(-52, -94, 104, 13);
-  x.fillStyle = '#e8b730'; x.fillRect(-10, -94, 20, 16); x.fillStyle = '#1b1414'; x.fillRect(-5, -90, 10, 8);
+  x.beginPath(); x.moveTo(-34, -132);
+  x.quadraticCurveTo(-46, -90, -42, -50); x.lineTo(56, -50);
+  x.quadraticCurveTo(72, -92, 36, -132); x.quadraticCurveTo(0, -144, -34, -132); x.fill();
+  // мех снизу и вертикальная полоса, смещённая вперёд
+  x.fillStyle = white; x.beginPath(); x.roundRect(-45, -62, 104, 14, 7); x.fill();
+  x.beginPath(); x.roundRect(20, -134, 15, 76, 6); x.fill();
+  // ремень и пряжка спереди
+  x.fillStyle = '#1b1414'; x.beginPath(); x.moveTo(-45, -95); x.lineTo(64, -95); x.lineTo(63, -82); x.lineTo(-44, -82); x.fill();
+  x.fillStyle = '#e8b730'; x.fillRect(30, -97, 21, 17); x.fillStyle = '#1b1414'; x.fillRect(35, -93, 11, 9);
+  x.restore();
   leg(1, red);
-  // голова
+  // голова (фото, смотрит вправо)
   if (vityaHead) {
     const h = 165, w = h * vityaHead.naturalWidth / vityaHead.naturalHeight;
     const tilt = o.headTilt || 0;
-    x.save(); x.translate(0, -118); x.rotate(tilt + sw * .03);
-    x.drawImage(vityaHead, -w / 2 + 2, -h + 22, w, h);
+    x.save(); x.translate(6, -120); x.rotate(tilt + .04 + sw * .03);
+    x.drawImage(vityaHead, -w / 2 + 4, -h + 22, w, h);
     x.restore();
   } else {
     x.fillStyle = '#f0c8a8'; x.beginPath(); x.arc(0, -180, 55, 0, Math.PI * 2); x.fill();
   }
   // рука спереди
-  const armFront = o.armFront ?? (walk ? sw * .5 : 0);
-  drawArm(x, 32, -120, armFront, red, white);
+  const armFront = o.armFront ?? (walk ? -sw * .5 - .15 : 0);
+  drawArm(x, 26, -120, armFront, red, white);
   x.restore();
 }
 function drawArm(x, sx, sy, ang, col, white) {
@@ -768,7 +774,7 @@ function render() {
   // Витя
   const vOpts = { phase: v.phase };
   if (g.mode === 'run' && v.smashT < 1) {
-    const s = v.smashT; vOpts.armFront = s < .4 ? lerp(0, -2.6, s / .4) : lerp(-2.6, .9, (s - .4) / .6);
+    const s = v.smashT; vOpts.armFront = s < .4 ? lerp(-.2, -2.7, s / .4) : lerp(-2.7, -.7, (s - .4) / .6);
   }
   let monkeyPose = null;
   if (g.mode === 'caught') {
@@ -776,9 +782,9 @@ function render() {
     if (c >= .9) vOpts.walk = false;
     if (c >= .9 && c < 1.3) { const k = ease((c - .9) / .4); vOpts.armFront = lerp(0, -2.9, k); vOpts.armBack = lerp(0, -2.9, k); vOpts.headTilt = -.08 * k;
       monkeyPose = { x: lerp(m.x, v.x + 12, k), y: lerp(GROUND, GROUND - 235, k), rot: lerp(0, -.4, k), pose: 'held' }; }
-    else if (c >= 1.3 && c < 1.42) { const k = (c - 1.3) / .12; vOpts.armFront = lerp(-2.9, 1.1, k); vOpts.armBack = lerp(-2.9, 1.1, k); vOpts.headTilt = .12 * k;
+    else if (c >= 1.3 && c < 1.42) { const k = (c - 1.3) / .12; vOpts.armFront = lerp(-2.9, -1.0, k); vOpts.armBack = lerp(-2.9, -.9, k); vOpts.headTilt = .12 * k;
       monkeyPose = { x: lerp(v.x + 12, v.x + 112, k), y: lerp(GROUND - 235, GROUND + 6, k * k), rot: lerp(-.4, 1.57, k), pose: 'held' }; }
-    else if (c >= 1.42) { vOpts.armFront = 1.0; vOpts.armBack = .9; vOpts.headTilt = .1; monkeyPose = { x: v.x + 112, y: GROUND + 6, rot: 1.57, pose: 'stand', lying: true }; }
+    else if (c >= 1.42) { vOpts.armFront = -1.0; vOpts.armBack = -.9; vOpts.headTilt = .1; monkeyPose = { x: v.x + 112, y: GROUND + 6, rot: 1.57, pose: 'stand', lying: true }; }
   }
   // обезьянка (если не в руках — рисуем до Вити, если в руках — после)
   const drawM = () => {
