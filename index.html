@@ -66,8 +66,9 @@
   .err { color: #ff8a7a; }
 
   /* ---------- Меню ---------- */
-  #menuScreen { position: fixed; left: 0; right: 0; bottom: max(5vh, 18px); z-index: 10;
-    display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 12px; }
+  #menuScreen { position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 12px; }
+  #menuScreen > * { pointer-events: auto; }
   #menuInfo { font: 11px/1.7 'PS2P', monospace; padding: 10px 16px; text-align: center; }
   #menuInfo .y { color: #f4d16b; }
   .btnRow { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
@@ -202,7 +203,7 @@
   <div id="rotate"><div class="ico">📱</div>Поверни телефон горизонтально</div>
   <div id="netErr" class="panel hidden"></div>
 
-  <script src="config.js?v=3"></script>
-  <script src="game.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>

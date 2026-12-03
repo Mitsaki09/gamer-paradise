@@ -449,7 +449,7 @@ function shade(hex, p) {
 // ================= Игровой движок =================
 const cv = $('game'), ctx = cv.getContext('2d');
 let W = 1200, scale = 1, dpr = 1;
-const H = 600, GROUND = 520;
+const H = 680, GROUND = 520;   // H больше 600: камера отдалена, видно дальше
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = window.innerWidth, ch = window.innerHeight;
@@ -465,7 +465,7 @@ const snow = [];
 for (let i = 0; i < 140; i++) snow.push({ x: rnd(0, 2400), y: rnd(0, H), r: rnd(1, 3.4), s: rnd(30, 90), d: rnd(0, 6) });
 
 function newGame() {
-  const monkeyX = clamp(W * .46, 400, 640);
+  const monkeyX = clamp(W * .3, 340, 520);   // левее, чтобы видеть подарки заранее
   const vityaBase = 105;
   return {
     t: 0, dist: 0, speed: 520, score: 0, lives: 3, inv: 0, shake: 0,
@@ -477,7 +477,7 @@ function newGame() {
   };
 }
 function vityaTargetX() {
-  const m = G.monkey, gap = (m.x - 160 - G.vitya.base) / 3;
+  const m = G.monkey, gap = Math.max(25, (m.x - 150 - G.vitya.base) / 3);
   return G.vitya.base + (3 - G.lives) * gap;
 }
 
@@ -533,7 +533,7 @@ function pressJump() {
   if (!G || G.mode !== 'run' || G.paused) return;
   G.holding = true;
   const m = G.monkey;
-  if (m.onGround) { m.vy = -820; m.onGround = false; m.holdT = 0; }
+  if (m.onGround) { m.vy = -930; m.onGround = false; m.holdT = 0; }
 }
 function releaseJump() { if (G) G.holding = false; }
 window.addEventListener('keydown', e => {
