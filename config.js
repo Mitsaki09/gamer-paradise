@@ -9,7 +9,7 @@ window.GP_CONFIG = {
     menuBackground: 'assets/menu_bg.gif',
     menuMusic: 'assets/menu_music.mp3',
     gameMusic: 'assets/game_music.mp3',
-    fatalitySound: null,                     // сюда путь к записи Вити, например 'assets/fatality.mp3'
+    fatalitySound: 'assets/fatality.mp3',     // запись Вити
     caughtText: 'Витя вас догнал'
   },
 
