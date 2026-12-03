@@ -474,7 +474,7 @@ function newGame() {
   const monkeyX = clamp(W * .3, 340, 520);   // левее, чтобы видеть подарки заранее
   const vityaBase = 105;
   return {
-    t: 0, dist: 0, speed: 520, score: 0, lives: 3, inv: 0, shake: 0,
+    t: 0, dist: 0, speed: 600, score: 0, lives: 3, inv: 0, shake: 0,
     mode: 'ready',                       // ready | run | caught | over
     monkey: { x: monkeyX, y: GROUND, vy: 0, onGround: true, holdT: 0, phase: 0, flash: 0 },
     vitya: { x: vityaBase, base: vityaBase, phase: 0, smashT: 1, target: vityaBase },
@@ -539,7 +539,7 @@ function pressJump() {
   if (!G || G.mode !== 'run' || G.paused) return;
   G.holding = true;
   const m = G.monkey;
-  if (m.onGround) { m.k = jumpK(G.speed); m.vy = -930 * Math.pow(m.k, .3); m.onGround = false; m.holdT = 0; }
+  if (m.onGround) { m.k = jumpK(G.speed); m.vy = -jumpV0(m.k); m.onGround = false; m.holdT = 0; }
 }
 function releaseJump() { if (G) G.holding = false; }
 window.addEventListener('keydown', e => {
@@ -566,15 +566,19 @@ function update(dt) {
   if (g.mode === 'ready') { v.phase += dt * 2; return; }
 
   if (g.mode === 'run') {
-    g.speed = Math.min(1500, 520 + g.t * 18);
+    g.speed = Math.min(1900, 600 + g.t * 26);
+    const tier = Math.floor((g.speed - 600) / 250);
+    if (tier > (g.tier || 0)) { g.tier = tier; g.speedFlash = 1.2; }
+    g.speedFlash = Math.max(0, (g.speedFlash || 0) - dt);
     const dx = g.speed * dt;
     g.dist += dx;
     g.score += dx / 40;
     // прыжок
     if (!m.onGround) {
-      const gk = Math.pow(m.k || 1, .6);   // на большой скорости прыжок той же высоты, но короче по времени
-      let grav = 2500 * gk;
-      if (g.holding && m.vy < 0 && m.holdT < .22 / Math.pow(m.k || 1, .3)) { grav = 1000 * gk; m.holdT += dt; }
+      // на большой скорости прыжок той же высоты, но быстрее, а вниз обезьянка падает ещё быстрее
+      const k = m.k || 1, gUp = jumpG(k);
+      let grav = m.vy < 0 ? gUp : gUp * fallMul(k);
+      if (g.holding && m.vy < 0 && m.holdT < .22 / Math.pow(k, .45)) { grav = gUp * .4; m.holdT += dt; }
       m.vy += grav * dt; m.y += m.vy * dt;
       if (m.y >= GROUND) { m.y = GROUND; m.vy = 0; m.onGround = true; }
     }
@@ -606,10 +610,13 @@ function update(dt) {
     g.obs = g.obs.filter(o => !o.broken);
   } else if (g.mode === 'caught') updateCaught(dt);
 }
-function jumpK(speed) { return clamp(speed / 520, 1, 3); }
+function jumpK(speed) { return clamp(speed / 600, 1, 3.2); }
+function jumpV0(k) { return 930 * Math.pow(k, .45); }
+function jumpG(k) { return 2500 * Math.pow(k, .9); }       // высота v0²/2g не меняется
+function fallMul(k) { return 1 + .5 * (k - 1) / 2.2; }     // падение до 1.5× быстрее на максимуме
 function airDistance(speed) {
-  const k = jumpK(speed), v0 = 930 * Math.pow(k, .3), gr = 2500 * Math.pow(k, .6);
-  return speed * 2 * v0 / gr;
+  const k = jumpK(speed), v0 = jumpV0(k), g = jumpG(k), h = v0 * v0 / (2 * g);
+  return speed * (v0 / g + Math.sqrt(2 * h / (g * fallMul(k))));
 }
 function spawnObstacle() {
   const g = G, t = g.t;
@@ -634,8 +641,8 @@ function spawnObstacle() {
   const s = g.speed;
   // иногда два препятствия подряд с коротким разрывом — нужно прыгать дважды
   const air = airDistance(s);   // сколько пролетает обезьянка за обычный прыжок
-  if (t > 20 && Math.random() < .25) g.nextGap = air + s * .22 + 110 + w;      // два препятствия подряд: быстро прыгать дважды
-  else g.nextGap = air + rnd(s * .3, s * .8) + 140 + w;
+  if (t > 15 && Math.random() < .3) g.nextGap = air + s * .18 + 100 + w;      // два препятствия подряд: быстро прыгать дважды
+  else g.nextGap = air + rnd(s * .24, s * .65) + 120 + w;
 }
 function hitPlayer() {
   const g = G;
@@ -815,6 +822,15 @@ function render() {
   ctx.fillStyle = '#fff';
   for (const s of snow) { if (s.x > W + 10) continue; ctx.globalAlpha = .5 + s.r / 7; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalAlpha = 1;
+  // полосы скорости
+  if (g.mode === 'run' && g.speed > 900) {
+    const a = clamp((g.speed - 900) / 1000, 0, .5);
+    ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2;
+    for (let i = 0; i < 14; i++) {
+      const yy = 120 + ((i * 53) % 380), len = 60 + (i % 4) * 40, xx = W - ((g.dist * (1.4 + (i % 3) * .3) + i * 211) % (W + 300));
+      ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + len, yy); ctx.stroke();
+    }
+  }
   // HUD
   drawHud();
   // надпись поимки
@@ -849,6 +865,13 @@ function drawHud() {
   const sc = String(Math.floor(g.score)).padStart(5, '0');
   ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(20,20,50,.65)'; ctx.strokeText(sc, W / 2, 22);
   ctx.fillStyle = '#fff'; ctx.fillText(sc, W / 2, 22);
+  if (g.speedFlash > 0 && g.mode === 'run') {
+    const k = g.speedFlash / 1.2;
+    ctx.save(); ctx.globalAlpha = Math.min(1, k * 2); ctx.translate(W / 2, 150); ctx.scale(1 + (1 - k) * .4, 1 + (1 - k) * .4);
+    ctx.font = '900 46px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8; ctx.strokeStyle = '#2a0508'; ctx.strokeText('Быстрее! »»', 0, 0);
+    ctx.fillStyle = '#ffd447'; ctx.fillText('Быстрее! »»', 0, 0); ctx.restore();
+  }
   if (me && me.best > 0) {
     ctx.font = '700 18px Rubik, sans-serif'; ctx.lineWidth = 4; const t = `Рекорд: ${me.best}`;
     ctx.strokeText(t, W / 2, 68); ctx.fillStyle = '#ffe9a0'; ctx.fillText(t, W / 2, 68);
