@@ -36,11 +36,12 @@ const Sound = {
   fatality: CFG.season.fatalitySound ? new Audio(CFG.season.fatalitySound) : null,
   boost: CFG.season.boostMusic ? new Audio(CFG.season.boostMusic) : null,        // музыка супер-скорости
   boostVoice: CFG.season.boostVoice ? new Audio(CFG.season.boostVoice) : null,   // фраза Вити на супер-скорости
+  voices: Object.fromEntries(Object.entries(CFG.season.voices || {}).filter(([, p]) => p).map(([k, p]) => [k, new Audio(p)])),  // другие фразы Вити
   current: null,
-  all() { return [this.menu, this.game, this.boost, this.fatality, this.boostVoice].filter(Boolean); },
+  all() { return [this.menu, this.game, this.boost, this.fatality, this.boostVoice, ...Object.values(this.voices)].filter(Boolean); },
   init() {
     for (const a of [this.menu, this.game, this.boost].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
-    for (const a of [this.fatality, this.boostVoice].filter(Boolean)) a.preload = 'auto';
+    for (const a of [this.fatality, this.boostVoice, ...Object.values(this.voices)].filter(Boolean)) a.preload = 'auto';
     this.applyVolume();
   },
   unlock() { // вызывается на первом действии пользователя
@@ -73,6 +74,7 @@ const Sound = {
   resumeMusic() { if (this.current) this[this.current].play().catch(() => {}); },
   pauseMusic() { if (this.current) this[this.current].pause(); },
   stopMusic() { for (const a of [this.menu, this.game, this.boost].filter(Boolean)) a.pause(); this.current = null; },
+  playVoice(name) { const a = this.voices[name]; if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
   playBoostVoice() { if (this.boostVoice) { this.boostVoice.currentTime = 0; this.boostVoice.play().catch(() => {}); } },
   playFatality() {
     if (this.fatality) { this.fatality.currentTime = 0; this.fatality.play().catch(() => {}); return; }
@@ -581,7 +583,17 @@ function update(dt) {
     if (g.boost) g.boostT += dt;
     g.speed = Math.min(g.boost ? 2500 : 2150, g.speed + 26 * dt);
     const tier = Math.floor((g.speed - 600) / 250);
-    if (tier > (g.tier || 0)) { g.tier = tier; if (!g.speedFlash) { g.speedFlash = 1.2; g.flashText = 'Быстрее! »»'; } }
+    if (tier > (g.tier || 0)) {
+      g.tier = tier;
+      if (!g.speedFlash) {
+        g.speedFlash = 1.2; g.flashText = 'Быстрее! »»';
+        g.fastCount = (g.fastCount || 0) + 1;
+        if (g.fastCount === 3) Sound.playVoice('faster3');   // на третьем «Быстрее!» Витя кричит «Беги!»
+      }
+    }
+    // через 4 секунды после старта забега — фраза «сало»
+    g.runT = (g.runT || 0) + dt;
+    if (!g.saidStart && g.runT >= 4) { g.saidStart = true; Sound.playVoice('start4s'); }
     g.speedFlash = Math.max(0, (g.speedFlash || 0) - dt);
     const dx = g.speed * dt;
     g.dist += dx;
