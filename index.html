@@ -76,6 +76,7 @@
   /* ---------- Модалки ---------- */
   .modalWrap { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.55); display: flex;
     align-items: center; justify-content: center; padding: 14px; }
+  #lbWrap { z-index: 45; }   /* таблица лидеров всегда поверх окна результата */
   .modal { width: min(640px, 100%); max-height: calc(100% - 10px); display: flex; flex-direction: column; padding: 20px; gap: 14px; }
   .modal h2 { margin: 0; font: 16px/1.4 'PS2P', monospace; color: #f4d16b; text-align: center; }
   #lbList { overflow: auto; flex: 1; min-height: 120px; }
@@ -203,7 +204,7 @@
   <div id="rotate"><div class="ico">📱</div>Поверни телефон горизонтально</div>
   <div id="netErr" class="panel hidden"></div>
 
-  <script src="config.js?v=14"></script>
-  <script src="game.js?v=14"></script>
+  <script src="config.js?v=15"></script>
+  <script src="game.js?v=15"></script>
 </body>
 </html>
