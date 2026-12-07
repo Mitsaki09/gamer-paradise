@@ -954,11 +954,18 @@ function drawCaughtText(t) {
   ctx.globalAlpha = k;
   ctx.translate(W / 2, 190); ctx.scale(s, s);
   ctx.font = '900 64px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const txt = CFG.season.caughtText;
-  const maxW = W * .9; const mw = ctx.measureText(txt).width; if (mw > maxW) ctx.scale(maxW / mw, maxW / mw);
-  ctx.lineWidth = 12; ctx.strokeStyle = '#2a0508'; ctx.strokeText(txt, 0, 6);
+  const txt = CFG.season.caughtText, emo = CFG.season.caughtEmoji || '';
+  const tw = ctx.measureText(txt).width, ew = emo ? 84 : 0, total = tw + ew;
+  const maxW = W * .9; if (total > maxW) ctx.scale(maxW / total, maxW / total);
+  const tx = -total / 2 + tw / 2;
+  ctx.lineWidth = 12; ctx.strokeStyle = '#2a0508'; ctx.strokeText(txt, tx, 6);
   const gr = ctx.createLinearGradient(0, -34, 0, 34); gr.addColorStop(0, '#ffdf5c'); gr.addColorStop(.5, '#ff6a1f'); gr.addColorStop(1, '#c4101c');
-  ctx.fillStyle = gr; ctx.fillText(txt, 0, 0);
+  ctx.fillStyle = gr; ctx.fillText(txt, tx, 0);
+  if (emo) {   // смайлик отдельно, без обводки, слегка покачивается
+    ctx.save(); ctx.translate(total / 2 - ew / 2 + 6, 2); ctx.rotate(Math.sin(t * 10) * .15);
+    ctx.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.fillStyle = '#ffcc33';
+    ctx.fillText(emo, 0, 0); ctx.restore();
+  }
   ctx.restore();
 }
 

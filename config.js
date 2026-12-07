@@ -17,7 +17,8 @@ window.GP_CONFIG = {
       start4s: 'assets/salo.mp3',             // через 4 секунды после начала забега
       faster3: 'assets/begi.mp3'              // на третьем «Быстрее!»
     },
-    caughtText: 'Витя вас догнал'
+    caughtText: 'Ты забанен',               // надпись, когда Витя поймал
+    caughtEmoji: '😂'                         // смайлик рядом с надписью ('' — без смайлика)
   },
 
   chaser: {
