@@ -34,10 +34,13 @@ const Sound = {
   ctx: null, gain: null, vol: LS.get('gp_volume', 60) / 100,
   menu: new Audio(CFG.season.menuMusic), game: new Audio(CFG.season.gameMusic),
   fatality: CFG.season.fatalitySound ? new Audio(CFG.season.fatalitySound) : null,
+  boost: CFG.season.boostMusic ? new Audio(CFG.season.boostMusic) : null,        // музыка супер-скорости
+  boostVoice: CFG.season.boostVoice ? new Audio(CFG.season.boostVoice) : null,   // фраза Вити на супер-скорости
   current: null,
+  all() { return [this.menu, this.game, this.boost, this.fatality, this.boostVoice].filter(Boolean); },
   init() {
-    for (const a of [this.menu, this.game]) { a.loop = true; a.preload = 'auto'; }
-    if (this.fatality) this.fatality.preload = 'auto';
+    for (const a of [this.menu, this.game, this.boost].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
+    for (const a of [this.fatality, this.boostVoice].filter(Boolean)) a.preload = 'auto';
     this.applyVolume();
   },
   unlock() { // вызывается на первом действии пользователя
@@ -47,7 +50,7 @@ const Sound = {
       this.ctx = new AC();
       this.gain = this.ctx.createGain();
       this.gain.connect(this.ctx.destination);
-      for (const a of [this.menu, this.game, this.fatality].filter(Boolean)) {
+      for (const a of this.all()) {
         this.ctx.createMediaElementSource(a).connect(this.gain);
         a.volume = 1;
       }
@@ -56,9 +59,10 @@ const Sound = {
   },
   applyVolume() {
     if (this.gain) this.gain.gain.value = this.vol;
-    else for (const a of [this.menu, this.game, this.fatality].filter(Boolean)) a.volume = this.vol;
+    else for (const a of this.all()) a.volume = this.vol;
   },
   play(which) {
+    if (!this[which]) return;
     if (this.current === which && !this[which].paused) return;
     this.stopMusic();
     this.current = which;
@@ -68,7 +72,8 @@ const Sound = {
   },
   resumeMusic() { if (this.current) this[this.current].play().catch(() => {}); },
   pauseMusic() { if (this.current) this[this.current].pause(); },
-  stopMusic() { for (const a of [this.menu, this.game]) a.pause(); this.current = null; },
+  stopMusic() { for (const a of [this.menu, this.game, this.boost].filter(Boolean)) a.pause(); this.current = null; },
+  playBoostVoice() { if (this.boostVoice) { this.boostVoice.currentTime = 0; this.boostVoice.play().catch(() => {}); } },
   playFatality() {
     if (this.fatality) { this.fatality.currentTime = 0; this.fatality.play().catch(() => {}); return; }
     if (!this.ctx) return;
@@ -355,6 +360,7 @@ function drawVitya(x, px, py, o) {
     const tilt = o.headTilt || 0;
     x.save(); x.translate(6, -120); x.rotate(tilt + .04 + sw * .03);
     x.drawImage(vityaHead, -w / 2 + 4, -h + 22, w, h);
+    if (o.redEyes) drawRedEyes(x, -w / 2 + 4, -h + 22, w, h, o.t || 0);
     x.restore();
   } else {
     x.fillStyle = '#f0c8a8'; x.beginPath(); x.arc(0, -180, 55, 0, Math.PI * 2); x.fill();
@@ -567,7 +573,12 @@ function update(dt) {
 
   if (g.mode === 'run') {
     // разгон до 2150; после 4000 очков — супер-скорость до 2500
-    if (!g.boost && g.score >= 4000) { g.boost = true; g.speedFlash = 1.8; g.flashText = 'СУПЕР-СКОРОСТЬ! »»»'; }
+    if (!g.boost && g.score >= 4000) {
+      g.boost = true; g.boostT = 0; g.speedFlash = 1.8; g.flashText = 'СУПЕР-СКОРОСТЬ! »»»';
+      Sound.playBoostVoice();          // Витя говорит фразу
+      Sound.play('boost');             // меняется фоновая музыка (если задана в config.js)
+    }
+    if (g.boost) g.boostT += dt;
     g.speed = Math.min(g.boost ? 2500 : 2150, g.speed + 26 * dt);
     const tier = Math.floor((g.speed - 600) / 250);
     if (tier > (g.tier || 0)) { g.tier = tier; if (!g.speedFlash) { g.speedFlash = 1.2; g.flashText = 'Быстрее! »»'; } }
@@ -784,7 +795,7 @@ function render() {
     const gi = p.g; ctx.drawImage(gi.canvas, o.x + p.ox - gi.pad, GROUND - p.oy - gi.h - gi.pad + 4);
   }
   // Витя
-  const vOpts = { phase: v.phase };
+  const vOpts = { phase: v.phase, redEyes: !!g.boost, t: g.t };
   if (g.mode === 'run' && v.smashT < 1) {
     const s = v.smashT; vOpts.armFront = s < .4 ? lerp(-.2, -2.7, s / .4) : lerp(-2.7, -.7, (s - .4) / .6);
   }
@@ -836,10 +847,37 @@ function render() {
       ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + len, yy); ctx.stroke();
     }
   }
+  // красный эффект супер-скорости
+  if (g.boost) drawBoostOverlay(g);
   // HUD
   drawHud();
   // надпись поимки
   if (g.mode === 'caught' && g.caught.textShown) drawCaughtText(g.caught.t - 1.9);
+}
+// ---------- Супер-скорость: красные глаза Вити и красная рамка экрана ----------
+function drawRedEyes(x, ix, iy, w, h, t) {
+  const eyes = (CFG.chaser.eyes || []), r = (CFG.chaser.eyeSize || .022) * w;
+  const pulse = .75 + .25 * Math.sin(t * 8);
+  for (const [fx, fy] of eyes) {
+    const ex = ix + fx * w, ey = iy + fy * h;
+    const gl = x.createRadialGradient(ex, ey, 0, ex, ey, r * 4.5);
+    gl.addColorStop(0, `rgba(255,40,30,${.7 * pulse})`); gl.addColorStop(1, 'rgba(255,0,0,0)');
+    x.fillStyle = gl; x.beginPath(); x.arc(ex, ey, r * 4.5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ff1a1a'; x.beginPath(); x.arc(ex, ey, r * 1.15, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ffd0c0'; x.beginPath(); x.arc(ex - r * .3, ey - r * .3, r * .35, 0, Math.PI * 2); x.fill();
+  }
+}
+function drawBoostOverlay(g) {
+  const k = Math.min(1, (g.boostT || 0) / 1.2);            // плавное появление
+  const pulse = .5 + .5 * Math.sin(g.t * 3);
+  ctx.save(); ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2;
+  const v = ctx.createRadialGradient(cx, cy, R * .45, cx, cy, R);
+  v.addColorStop(0, 'rgba(200,0,20,0)');
+  v.addColorStop(1, `rgba(200,0,20,${(.28 + .08 * pulse) * k})`);
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(255,30,40,${.05 * k})`; ctx.fillRect(0, 0, W, H);   // лёгкий общий оттенок
+  ctx.restore();
 }
 function drawStars(x, y, t) {
   ctx.fillStyle = '#ffd447';

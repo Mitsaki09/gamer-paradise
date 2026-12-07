@@ -10,11 +10,17 @@ window.GP_CONFIG = {
     menuMusic: 'assets/menu_music.mp3',
     gameMusic: 'assets/game_music.mp3',
     fatalitySound: 'assets/fatality.mp3',     // запись Вити
+    boostVoice: 'assets/ban.mp3',             // фраза Вити, когда включается супер-скорость (4000 очков)
+    boostMusic: null,                         // музыка на супер-скорости, например 'assets/boost_music.mp3' (null = играет обычная)
     caughtText: 'Витя вас догнал'
   },
 
   chaser: {
     name: 'Витя',
-    head: 'assets/vitya_head.png'
+    head: 'assets/vitya_head.png',
+    // где глаза на фото головы (доли ширины и высоты картинки) — для красных глаз на супер-скорости.
+    // Если поменяешь фото головы, эти числа надо подправить (или попроси Claude).
+    eyes: [[.544, .419], [.755, .416]],
+    eyeSize: .022
   }
 };
