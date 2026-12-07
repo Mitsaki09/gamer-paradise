@@ -37,11 +37,12 @@ const Sound = {
   fatalityList: [].concat(CFG.season.fatalitySound || []).map(p => new Audio(p)),
   boost: CFG.season.boostMusic ? new Audio(CFG.season.boostMusic) : null,        // музыка супер-скорости
   boostVoice: CFG.season.boostVoice ? new Audio(CFG.season.boostVoice) : null,   // фраза Вити на супер-скорости
+  lb: CFG.season.leaderboardMusic ? new Audio(CFG.season.leaderboardMusic) : null, // музыка в таблице лидеров
   voices: Object.fromEntries(Object.entries(CFG.season.voices || {}).filter(([, p]) => p).map(([k, p]) => [k, new Audio(p)])),  // другие фразы Вити
   current: null,
-  all() { return [this.menu, this.game, this.boost, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean); },
+  all() { return [this.menu, this.game, this.boost, this.lb, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean); },
   init() {
-    for (const a of [this.menu, this.game, this.boost].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
+    for (const a of [this.menu, this.game, this.boost, this.lb].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
     for (const a of [...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean)) a.preload = 'auto';
     this.applyVolume();
   },
@@ -74,8 +75,20 @@ const Sound = {
   },
   resumeMusic() { if (this.current) this[this.current].play().catch(() => {}); },
   pauseMusic() { if (this.current) this[this.current].pause(); },
-  stopMusic() { for (const a of [this.menu, this.game, this.boost].filter(Boolean)) a.pause(); this.current = null; },
+  stopMusic() { for (const a of [this.menu, this.game, this.boost, this.lb].filter(Boolean)) a.pause(); this.inLb = false; this.current = null; },
   playVoice(name) { const a = this.voices[name]; if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
+  // таблица лидеров: пока открыта, играет только её песня, потом возвращается прежняя музыка
+  enterLeaderboard() {
+    if (!this.lb || this.inLb) return;
+    this.inLb = true;
+    for (const a of [this.menu, this.game, this.boost].filter(Boolean)) a.pause();
+    this.lb.currentTime = 0; this.lb.play().catch(() => {});
+  },
+  leaveLeaderboard() {
+    if (!this.lb || !this.inLb) return;
+    this.inLb = false; this.lb.pause();
+    this.resumeMusic();
+  },
   playBoostVoice() { if (this.boostVoice) { this.boostVoice.currentTime = 0; this.boostVoice.play().catch(() => {}); } },
   playFatality() {
     if (this.fatalityList.length) { const a = pick(this.fatalityList); a.currentTime = 0; a.play().catch(() => {}); return; }
@@ -231,6 +244,7 @@ $('acceptBtn').addEventListener('click', async () => {
 
 // ---------- Таблица лидеров ----------
 async function openLeaderboard() {
+  Sound.unlock(); Sound.enterLeaderboard();
   $('lbWrap').classList.remove('hidden');
   $('lbList').innerHTML = '<div class="hint" style="text-align:center;padding:30px">Загрузка...</div>';
   $('lbMine').textContent = '';
@@ -253,8 +267,9 @@ async function openLeaderboard() {
 }
 $('lbBtn').addEventListener('click', openLeaderboard);
 $('resLbBtn').addEventListener('click', openLeaderboard);
-$('lbClose').addEventListener('click', () => $('lbWrap').classList.add('hidden'));
-$('lbWrap').addEventListener('click', e => { if (e.target.id === 'lbWrap') $('lbWrap').classList.add('hidden'); });
+function closeLeaderboard() { $('lbWrap').classList.add('hidden'); Sound.leaveLeaderboard(); }
+$('lbClose').addEventListener('click', closeLeaderboard);
+$('lbWrap').addEventListener('click', e => { if (e.target.id === 'lbWrap') closeLeaderboard(); });
 
 $('playBtn').addEventListener('click', startCountdown);
 $('againBtn').addEventListener('click', startCountdown);

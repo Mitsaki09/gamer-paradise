@@ -12,6 +12,7 @@ window.GP_CONFIG = {
     fatalitySound: ['assets/fatality.mp3', 'assets/ne_rasstraivaysya.mp3'],   // фразы Вити при поимке, каждый раз случайная
     boostVoice: 'assets/ban.mp3',             // фраза Вити, когда включается супер-скорость (4000 очков)
     boostMusic: 'assets/boost_music.mp3',     // музыка на супер-скорости (null = играет обычная)
+    leaderboardMusic: 'assets/leaderboard_music.mp3', // играет, пока открыта таблица лидеров (null = без отдельной музыки)
     voices: {
       start4s: 'assets/salo.mp3',             // через 4 секунды после начала забега
       faster3: 'assets/begi.mp3'              // на третьем «Быстрее!»
