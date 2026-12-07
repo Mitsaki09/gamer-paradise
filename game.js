@@ -566,7 +566,7 @@ function update(dt) {
   if (g.mode === 'ready') { v.phase += dt * 2; return; }
 
   if (g.mode === 'run') {
-    g.speed = Math.min(1900, 600 + g.t * 26);
+    g.speed = Math.min(2150, 600 + g.t * 26);   // новый уровень: максимум 2150 (было 1900)
     const tier = Math.floor((g.speed - 600) / 250);
     if (tier > (g.tier || 0)) { g.tier = tier; g.speedFlash = 1.2; }
     g.speedFlash = Math.max(0, (g.speedFlash || 0) - dt);
@@ -610,10 +610,10 @@ function update(dt) {
     g.obs = g.obs.filter(o => !o.broken);
   } else if (g.mode === 'caught') updateCaught(dt);
 }
-function jumpK(speed) { return clamp(speed / 600, 1, 3.2); }
+function jumpK(speed) { return clamp(speed / 600, 1, 3.6); }
 function jumpV0(k) { return 930 * Math.pow(k, .45); }
 function jumpG(k) { return 2500 * Math.pow(k, .9); }       // высота v0²/2g не меняется
-function fallMul(k) { return 1 + .5 * (k - 1) / 2.2; }     // падение до 1.5× быстрее на максимуме
+function fallMul(k) { return 1 + .5 * (k - 1) / 2.2; }     // чем быстрее бег, тем быстрее падение
 function airDistance(speed) {
   const k = jumpK(speed), v0 = jumpV0(k), g = jumpG(k), h = v0 * v0 / (2 * g);
   return speed * (v0 / g + Math.sqrt(2 * h / (g * fallMul(k))));
@@ -641,8 +641,11 @@ function spawnObstacle() {
   const s = g.speed;
   // иногда два препятствия подряд с коротким разрывом — нужно прыгать дважды
   const air = airDistance(s);   // сколько пролетает обезьянка за обычный прыжок
-  if (t > 15 && Math.random() < .3) g.nextGap = air + s * .18 + 100 + w;      // два препятствия подряд: быстро прыгать дважды
-  else g.nextGap = air + rnd(s * .24, s * .65) + 120 + w;
+  // расстояние до следующего препятствия — случайно: то вплотную, то средне, то длинная передышка
+  const r = Math.random();
+  if (t > 10 && r < .25) g.nextGap = air + rnd(s * .17, s * .3) + 100 + w;          // впритык: прыгать дважды быстро
+  else if (r < .7) g.nextGap = air + rnd(s * .3, s * .75) + 120 + w;                 // обычно
+  else g.nextGap = air + rnd(s * .75, s * 1.5) + 160 + w;                            // длинная пауза
 }
 function hitPlayer() {
   const g = G;
