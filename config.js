@@ -11,7 +11,7 @@ window.GP_CONFIG = {
     gameMusic: 'assets/game_music.mp3',
     fatalitySound: 'assets/fatality.mp3',     // запись Вити
     boostVoice: 'assets/ban.mp3',             // фраза Вити, когда включается супер-скорость (4000 очков)
-    boostMusic: null,                         // музыка на супер-скорости, например 'assets/boost_music.mp3' (null = играет обычная)
+    boostMusic: 'assets/boost_music.mp3',     // музыка на супер-скорости (null = играет обычная)
     caughtText: 'Витя вас догнал'
   },
 
