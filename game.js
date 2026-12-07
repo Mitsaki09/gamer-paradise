@@ -566,9 +566,11 @@ function update(dt) {
   if (g.mode === 'ready') { v.phase += dt * 2; return; }
 
   if (g.mode === 'run') {
-    g.speed = Math.min(2150, 600 + g.t * 26);   // новый уровень: максимум 2150 (было 1900)
+    // разгон до 2150; после 4000 очков — супер-скорость до 2500
+    if (!g.boost && g.score >= 4000) { g.boost = true; g.speedFlash = 1.8; g.flashText = 'СУПЕР-СКОРОСТЬ! »»»'; }
+    g.speed = Math.min(g.boost ? 2500 : 2150, g.speed + 26 * dt);
     const tier = Math.floor((g.speed - 600) / 250);
-    if (tier > (g.tier || 0)) { g.tier = tier; g.speedFlash = 1.2; }
+    if (tier > (g.tier || 0)) { g.tier = tier; if (!g.speedFlash) { g.speedFlash = 1.2; g.flashText = 'Быстрее! »»'; } }
     g.speedFlash = Math.max(0, (g.speedFlash || 0) - dt);
     const dx = g.speed * dt;
     g.dist += dx;
@@ -610,7 +612,7 @@ function update(dt) {
     g.obs = g.obs.filter(o => !o.broken);
   } else if (g.mode === 'caught') updateCaught(dt);
 }
-function jumpK(speed) { return clamp(speed / 600, 1, 3.6); }
+function jumpK(speed) { return clamp(speed / 600, 1, 4.2); }
 function jumpV0(k) { return 930 * Math.pow(k, .45); }
 function jumpG(k) { return 2500 * Math.pow(k, .9); }       // высота v0²/2g не меняется
 function fallMul(k) { return 1 + .5 * (k - 1) / 2.2; }     // чем быстрее бег, тем быстрее падение
@@ -869,11 +871,11 @@ function drawHud() {
   ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(20,20,50,.65)'; ctx.strokeText(sc, W / 2, 22);
   ctx.fillStyle = '#fff'; ctx.fillText(sc, W / 2, 22);
   if (g.speedFlash > 0 && g.mode === 'run') {
-    const k = g.speedFlash / 1.2;
+    const k = Math.min(1, g.speedFlash / 1.2);
     ctx.save(); ctx.globalAlpha = Math.min(1, k * 2); ctx.translate(W / 2, 150); ctx.scale(1 + (1 - k) * .4, 1 + (1 - k) * .4);
     ctx.font = '900 46px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 8; ctx.strokeStyle = '#2a0508'; ctx.strokeText('Быстрее! »»', 0, 0);
-    ctx.fillStyle = '#ffd447'; ctx.fillText('Быстрее! »»', 0, 0); ctx.restore();
+    ctx.lineWidth = 8; ctx.strokeStyle = '#2a0508'; ctx.strokeText(g.flashText || 'Быстрее! »»', 0, 0);
+    ctx.fillStyle = g.boost && g.flashText !== 'Быстрее! »»' ? '#ff5a3c' : '#ffd447'; ctx.fillText(g.flashText || 'Быстрее! »»', 0, 0); ctx.restore();
   }
   if (me && me.best > 0) {
     ctx.font = '700 18px Rubik, sans-serif'; ctx.lineWidth = 4; const t = `Рекорд: ${me.best}`;
