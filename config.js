@@ -9,7 +9,7 @@ window.GP_CONFIG = {
     menuBackground: 'assets/menu_bg.gif',
     menuMusic: 'assets/menu_music.mp3',
     gameMusic: 'assets/game_music.mp3',
-    fatalitySound: 'assets/fatality.mp3',     // запись Вити
+    fatalitySound: ['assets/fatality.mp3', 'assets/ne_rasstraivaysya.mp3'],   // фразы Вити при поимке, каждый раз случайная
     boostVoice: 'assets/ban.mp3',             // фраза Вити, когда включается супер-скорость (4000 очков)
     boostMusic: 'assets/boost_music.mp3',     // музыка на супер-скорости (null = играет обычная)
     voices: {

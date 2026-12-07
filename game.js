@@ -33,15 +33,16 @@ function netError(msg) {
 const Sound = {
   ctx: null, gain: null, vol: LS.get('gp_volume', 60) / 100,
   menu: new Audio(CFG.season.menuMusic), game: new Audio(CFG.season.gameMusic),
-  fatality: CFG.season.fatalitySound ? new Audio(CFG.season.fatalitySound) : null,
+  // фразы при поимке: можно одну или список — тогда каждый раз выбирается случайная
+  fatalityList: [].concat(CFG.season.fatalitySound || []).map(p => new Audio(p)),
   boost: CFG.season.boostMusic ? new Audio(CFG.season.boostMusic) : null,        // музыка супер-скорости
   boostVoice: CFG.season.boostVoice ? new Audio(CFG.season.boostVoice) : null,   // фраза Вити на супер-скорости
   voices: Object.fromEntries(Object.entries(CFG.season.voices || {}).filter(([, p]) => p).map(([k, p]) => [k, new Audio(p)])),  // другие фразы Вити
   current: null,
-  all() { return [this.menu, this.game, this.boost, this.fatality, this.boostVoice, ...Object.values(this.voices)].filter(Boolean); },
+  all() { return [this.menu, this.game, this.boost, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean); },
   init() {
     for (const a of [this.menu, this.game, this.boost].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
-    for (const a of [this.fatality, this.boostVoice, ...Object.values(this.voices)].filter(Boolean)) a.preload = 'auto';
+    for (const a of [...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean)) a.preload = 'auto';
     this.applyVolume();
   },
   unlock() { // вызывается на первом действии пользователя
@@ -77,7 +78,7 @@ const Sound = {
   playVoice(name) { const a = this.voices[name]; if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
   playBoostVoice() { if (this.boostVoice) { this.boostVoice.currentTime = 0; this.boostVoice.play().catch(() => {}); } },
   playFatality() {
-    if (this.fatality) { this.fatality.currentTime = 0; this.fatality.play().catch(() => {}); return; }
+    if (this.fatalityList.length) { const a = pick(this.fatalityList); a.currentTime = 0; a.play().catch(() => {}); return; }
     if (!this.ctx) return;
     // Временная заглушка: тяжёлый удар + гонг, пока Витя не пришлёт запись
     const c = this.ctx, t = c.currentTime, out = this.gain;
