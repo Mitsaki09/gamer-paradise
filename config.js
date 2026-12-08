@@ -14,7 +14,7 @@ window.GP_CONFIG = {
     boostMusic: 'assets/boost_music.mp3',     // музыка на супер-скорости (null = играет обычная)
     leaderboardMusic: 'assets/leaderboard_music.mp3', // играет, пока открыта таблица лидеров (null = без отдельной музыки)
     voices: {
-      start4s: 'assets/salo.mp3',             // через 4 секунды после начала забега
+      start4s: ['assets/salo.mp3', 'assets/start2.mp3'],   // через 4 секунды после начала забега, случайная
       faster3: 'assets/begi.mp3'              // на третьем «Быстрее!»
     },
     caughtText: 'Ты забанен',               // надпись, когда Витя поймал

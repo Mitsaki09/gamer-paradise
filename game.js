@@ -38,12 +38,13 @@ const Sound = {
   boost: CFG.season.boostMusic ? new Audio(CFG.season.boostMusic) : null,        // музыка супер-скорости
   boostVoice: CFG.season.boostVoice ? new Audio(CFG.season.boostVoice) : null,   // фраза Вити на супер-скорости
   lb: CFG.season.leaderboardMusic ? new Audio(CFG.season.leaderboardMusic) : null, // музыка в таблице лидеров
-  voices: Object.fromEntries(Object.entries(CFG.season.voices || {}).filter(([, p]) => p).map(([k, p]) => [k, new Audio(p)])),  // другие фразы Вити
+  // другие фразы Вити: у каждого момента одна фраза или список (тогда случайная)
+  voices: Object.fromEntries(Object.entries(CFG.season.voices || {}).map(([k, p]) => [k, [].concat(p || []).map(x => new Audio(x))])),
   current: null,
-  all() { return [this.menu, this.game, this.boost, this.lb, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean); },
+  all() { return [this.menu, this.game, this.boost, this.lb, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices).flat()].filter(Boolean); },
   init() {
     for (const a of [this.menu, this.game, this.boost, this.lb].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
-    for (const a of [...this.fatalityList, this.boostVoice, ...Object.values(this.voices)].filter(Boolean)) a.preload = 'auto';
+    for (const a of [...this.fatalityList, this.boostVoice, ...Object.values(this.voices).flat()].filter(Boolean)) a.preload = 'auto';
     this.applyVolume();
   },
   unlock() { // вызывается на первом действии пользователя
@@ -76,7 +77,7 @@ const Sound = {
   resumeMusic() { if (this.current) this[this.current].play().catch(() => {}); },
   pauseMusic() { if (this.current) this[this.current].pause(); },
   stopMusic() { for (const a of [this.menu, this.game, this.boost, this.lb].filter(Boolean)) a.pause(); this.inLb = false; this.current = null; },
-  playVoice(name) { const a = this.voices[name]; if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
+  playVoice(name) { const list = this.voices[name]; if (list && list.length) { const a = pick(list); a.currentTime = 0; a.play().catch(() => {}); } },
   // таблица лидеров: пока открыта, играет только её песня, потом возвращается прежняя музыка
   enterLeaderboard() {
     if (!this.lb || this.inLb) return;
