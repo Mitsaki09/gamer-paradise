@@ -257,7 +257,10 @@ async function openLeaderboard() {
       let mineShown = false;
       for (const r of rows) {
         const mine = player && r.player_id === player.id; if (mine) mineShown = true;
-        html += `<tr class="${mine ? 'me' : ''} ${r.place === 1 ? 'top1' : ''}"><td>${r.place}</td><td>${escapeHtml(r.nick)}</td><td>${r.best}</td></tr>`;
+        const nickHtml = r.place === 1
+          ? `<span class="crown">👑</span><span class="nick">${escapeHtml(r.nick)}</span>`
+          : escapeHtml(r.nick);
+        html += `<tr class="${mine ? 'me' : ''} ${r.place === 1 ? 'top1' : ''}"><td>${r.place}</td><td>${nickHtml}</td><td>${r.best}</td></tr>`;
       }
       $('lbList').innerHTML = html + '</table>';
       if (player && !mineShown && me && me.best > 0) $('lbMine').textContent = `Твоё место: ${me.rank} из ${me.total} (рекорд ${me.best})`;
