@@ -697,6 +697,7 @@ function hitPlayer() {
   const g = G;
   g.lives--; g.inv = 1.4; g.monkey.flash = 1.4; g.shake = .5;
   burst(g.monkey.x, g.monkey.y - 50, ['#ffffff', '#ffd447', '#ff6b6b'], 14, 260);
+  Sound.playVoice('hit');   // звук, когда обезьянка теряет жизнь
   if (g.lives <= 0) startCaught();
 }
 function breakGift(o) {
