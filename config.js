@@ -27,7 +27,7 @@ window.GP_CONFIG = {
   flash: {
     image: 'assets/жопа.png',     // картинка (PNG без фона)
     sound: 'assets/sigaretka.mp3', // звук
-    chance: .2,                    // шанс за забег: .2 = 20%
+    chance: 100,                    // шанс за забег: .2 = 20%
     duration: 1,                 // сколько секунд видно картинку
     opacity: .55                   // прозрачность: 1 = полностью видно, .3 = еле-еле
   },
