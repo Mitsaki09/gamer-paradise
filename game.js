@@ -38,10 +38,11 @@ const Sound = {
   boost: CFG.season.boostMusic ? new Audio(CFG.season.boostMusic) : null,        // музыка супер-скорости
   boostVoice: CFG.season.boostVoice ? new Audio(CFG.season.boostVoice) : null,   // фраза Вити на супер-скорости
   lb: CFG.season.leaderboardMusic ? new Audio(CFG.season.leaderboardMusic) : null, // музыка в таблице лидеров
+  flash: CFG.flash && CFG.flash.sound ? new Audio(CFG.flash.sound) : null,           // звук «25-го кадра»
   // другие фразы Вити: у каждого момента одна фраза или список (тогда случайная)
   voices: Object.fromEntries(Object.entries(CFG.season.voices || {}).map(([k, p]) => [k, [].concat(p || []).map(x => new Audio(x))])),
   current: null,
-  all() { return [this.menu, this.game, this.boost, this.lb, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices).flat()].filter(Boolean); },
+  all() { return [this.menu, this.game, this.boost, this.lb, this.flash, ...this.fatalityList, this.boostVoice, ...Object.values(this.voices).flat()].filter(Boolean); },
   init() {
     for (const a of [this.menu, this.game, this.boost, this.lb].filter(Boolean)) { a.loop = true; a.preload = 'auto'; }
     for (const a of [...this.fatalityList, this.boostVoice, ...Object.values(this.voices).flat()].filter(Boolean)) a.preload = 'auto';
@@ -345,6 +346,8 @@ function drawMonkey(x, px, py, o) {
   x.restore();
 }
 
+let flashImg = null;   // картинка «25-го кадра» (config.js -> flash.image)
+if (CFG.flash && CFG.flash.image) loadAvatar(CFG.flash.image).then(i => { flashImg = i; });
 let vityaHead = null;
 loadAvatar(CFG.chaser.head).then(i => { vityaHead = i; });
 function drawVitya(x, px, py, o) {
@@ -618,6 +621,16 @@ function update(dt) {
     }
     // через 4 секунды после старта забега — фраза «сало»
     g.runT = (g.runT || 0) + dt;
+    // «25-й кадр»: с шансом flash.chance один раз за забег, между 3-й секундой и третьим «Быстрее!»
+    if (g.flashAt === undefined) {
+      const F = CFG.flash || {};
+      g.flashAt = (flashImg && Math.random() < (F.chance ?? .2)) ? rnd(3, 27) : null;
+    }
+    if (g.flashAt !== null && !g.flashDone && g.runT >= g.flashAt && (g.fastCount || 0) < 3) {
+      g.flashDone = true; g.flashT = (CFG.flash && CFG.flash.duration) || .12; g.flashX = rnd(W * .55, W * .88);
+      if (Sound.flash) { Sound.flash.currentTime = 0; Sound.flash.play().catch(() => {}); }
+    }
+    if (g.flashT > 0) g.flashT -= dt;
     if (!g.saidStart && g.runT >= 4) { g.saidStart = true; Sound.playVoice('start4s'); }
     g.speedFlash = Math.max(0, (g.speedFlash || 0) - dt);
     // каждые 4000 очков (начиная с 8000) — крупная надпись по центру
@@ -832,6 +845,13 @@ function render() {
   ctx.fillStyle = 'rgba(150,175,220,.45)';
   const go = -(g.dist % 160);
   for (let xx = go; xx < W + 160; xx += 160) { ctx.beginPath(); ctx.ellipse(xx + 40, GROUND + 30, 46, 5, 0, 0, Math.PI * 2); ctx.ellipse(xx + 120, GROUND + 55, 30, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+  // «25-й кадр»: полупрозрачно на заднем плане, на мгновение
+  if (g.flashT > 0 && flashImg) {
+    const fh = 300, fw = fh * flashImg.naturalWidth / flashImg.naturalHeight;
+    ctx.save(); ctx.globalAlpha = (CFG.flash && CFG.flash.opacity) || .55;
+    ctx.drawImage(flashImg, g.flashX - fw / 2, GROUND - fh + 10, fw, fh);
+    ctx.restore();
+  }
   // подарки
   for (const o of g.obs) for (const p of o.parts) {
     const gi = p.g; ctx.drawImage(gi.canvas, o.x + p.ox - gi.pad, GROUND - p.oy - gi.h - gi.pad + 4);
